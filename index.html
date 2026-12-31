@@ -112,8 +112,7 @@ dialog :focus-visible{outline-color:var(--fluo)}
   <form id="v-pseudo" class="narrow" hidden>
     <div class="sheet"><label class="hand" for="pseudo" style="margin:0;font-weight:400">Mon pseudo pour jouer…</label>
       <textarea id="pseudo" class="hand big" rows="1" required maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ton pseudo"></textarea></div>
-    <p class="under">Tes mots seront signés avec. Prends-en un qui ne te trahit pas : à tes amis de deviner qui c'est !</p>
-    <p style="margin-top:10px">3 à 20 caractères : lettres sans accent, chiffres, point ou tiret bas.</p>
+    <p class="under">3 à 20 caractères : lettres sans accent, chiffres, point ou tiret bas.</p>
     <div class="row" style="margin-top:14px"><button>Prendre ce pseudo</button></div>
   </form>
 
@@ -215,7 +214,7 @@ async function start() {
     if (!q) return show('404');
     $('ask-q').textContent = q;
     $('hero').textContent = target.toLowerCase() + ' attend ton mot.';
-    $('lead').textContent = 'Crée ton compte, choisis un pseudo mystère et signe ton mot avec. À ' + target.toLowerCase() + ' de deviner qui c\'est !';
+    $('lead').textContent = 'Crée ton compte, choisis un pseudo et écris-lui.';
   }
   const { session } = ok(await sb.auth.getSession());
   session ? await enter() : show('login');
