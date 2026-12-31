@@ -141,7 +141,6 @@ dialog :focus-visible{outline-color:var(--fluo)}
       <textarea id="body" class="hand" rows="6" maxlength="10000" required aria-label="Ton message" placeholder="Écris ici, sans dire qui tu es." style="margin-top:32px"></textarea>
     </div>
     <div class="row under"><button>Plier et envoyer</button><span class="count" id="count"></span></div>
-    <p style="margin-top:14px" id="ask-note"></p>
   </form>
 
   <section id="v-sent" class="narrow" hidden>
@@ -229,8 +228,7 @@ async function enter() {
   if (!me) return show('pseudo');
   const who = target.toLowerCase();
   $('ask-who').textContent = 'Pour ' + who + ',';
-  $('ask-note').textContent = 'Ton mot sera signé « ' + me.pseudo + ' ». À ' + who + ' de deviner qui c\'est !';
-  $('sent-note').textContent = 'Signé « ' + me.pseudo + ' ». Si on te répond, ça arrivera dans tes mots.';
+  $('sent-note').textContent = 'Si on te répond, ça arrivera dans tes mots.';
   show('ask');
 }
 
