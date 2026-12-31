@@ -63,9 +63,10 @@ button:disabled{opacity:.55;cursor:default}
 .note.new small{font-weight:700}
 .empty{max-width:36ch;margin-top:12px}
 dialog{width:min(520px,calc(100vw - 32px));max-width:none;max-height:92vh;padding:0 8px 10px 0;border:0;background:none;color:inherit;overflow:auto}
-dialog::backdrop{background:rgb(42 26 94/.82)}
+dialog::backdrop{background:rgb(42 26 94/.95)}
 dialog .sheet{min-height:calc(var(--l)*9);box-shadow:none}
 dialog .row{margin-top:18px}
+#tip{color:#fff;margin-top:8px}
 dialog .alt,dialog .link{color:#fff;border-color:#fff}
 dialog :focus-visible{outline-color:var(--fluo)}
 @media(min-width:820px){main{padding-inline:36px}.home{grid-template-columns:1.15fr 1fr;align-items:center;min-height:70vh}.desk{grid-template-columns:400px 1fr;gap:64px;align-items:start}.mine{position:sticky;top:24px}.pile{grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}}
@@ -157,7 +158,8 @@ dialog :focus-visible{outline-color:var(--fluo)}
 
 <dialog id="open" aria-label="Petit mot">
   <div class="sheet" id="open-sheet"><p class="hand"><span class="mark" id="open-q"></span></p><p class="hand" id="open-body" style="margin-top:32px"></p></div>
-  <div class="row"><button id="story" class="alt">Mettre en story</button><button id="bin" class="link">Jeter</button><button id="close" class="link" style="margin-left:auto">Replier</button></div>
+  <div class="row"><button id="story" class="alt">Mettre en statut WhatsApp</button><button id="bin" class="link">Jeter</button><button id="close" class="link" style="margin-left:auto">Replier</button></div>
+  <p id="tip" role="status"></p>
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -236,7 +238,7 @@ const KEY = 'chuchote-lus';
 let seen = new Set();
 try { seen = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch {} };
-let rows = [], current;
+let rows = [], current, image, pending;
 
 async function loadMessages() {
   rows = ok(await sb.from('messages').select('id,body,created_at').order('id', { ascending: false }));
@@ -279,6 +281,9 @@ function unfold(m, q) {
   current = m;
   $('open-q').textContent = q; $('open-body').textContent = m.body;
   $('bin').textContent = 'Jeter'; $('bin').hidden = !m.id;
+  $('tip').textContent = TIP;
+  // L'image est préparée dès l'ouverture : le téléphone n'autorise le partage que juste après le toucher
+  image = null; const mine = story(q, m.body); mine.then(f => { if (current === m) image = f; }).catch(console.error); pending = mine;
   $('open').showModal(); $('open').scrollTop = 0;
   fold($('open-sheet'), 'normal');
   if (m.id && !seen.has(m.id)) { seen.add(m.id); remember(); }
@@ -286,7 +291,8 @@ function unfold(m, q) {
 $('open').onclose = () => { if (me) draw(); };
 $('open').onclick = e => { if (e.target === $('open')) $('open').close(); };
 $('close').onclick = () => $('open').close();
-$('story').onclick = () => run($('story'), () => story($('open-q').textContent, current.body));
+const TIP = 'Choisis WhatsApp, puis « Mon statut ». Ça marche aussi avec Instagram.';
+$('story').onclick = () => run($('story'), shareStory);
 $('bin').onclick = () => {
   if ($('bin').textContent === 'Jeter') return $('bin').textContent = 'Jeter pour de bon ?';
   run($('bin'), async () => {
@@ -395,9 +401,19 @@ async function story(question, body) {
   L.forEach((l, i) => x.fillText(l, 160, (i + Q.length + 3) * lh - 3));
   x.setTransform(1, 0, 0, 1, 0, 0); x.textAlign = 'center'; x.fillStyle = '#2a1a5e';
   x.font = '54px Ecole, cursive'; x.fillText('chuchote', 540, 1770);
-  const blob = await new Promise(r => c.toBlob(r)), f = new File([blob], 'story.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'story.png'; a.click();
+  const blob = await new Promise(r => c.toBlob(r));
+  return new File([blob], 'chuchote.png', { type: 'image/png' });
+}
+
+// Un site ne peut pas publier un statut lui-même : il ouvre le partage du téléphone avec l'image
+async function shareStory() {
+  const f = image || await pending;
+  if (navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  $('tip').textContent = 'Image enregistrée. Ouvre WhatsApp, va dans Statut et ajoute-la.';
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && !$('v-inbox').hidden && !$('open').open) loadMessages().catch(() => {}); });
