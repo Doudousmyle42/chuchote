@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f4a9b9">
-<title>Chuchote, des petits mots anonymes</title>
-<meta name="description" content="Partage ton lien et reçois des petits mots sans signature.">
+<title>Chuchote, devine qui t'écrit</title>
+<meta name="description" content="Tes amis t'écrivent sous un pseudo. À toi de deviner qui.">
 <style>
 @font-face{font-family:Ecole;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/playwrite-fr-moderne@6.0.1/files/playwrite-fr-moderne-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Familjen;font-display:swap;font-weight:400 700;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/familjen-grotesk@6.0.2/files/familjen-grotesk-latin-wght-normal.woff2) format("woff2")}
@@ -95,8 +95,8 @@ dialog :focus-visible{outline-color:var(--fluo)}
 
   <section id="v-login" class="home" hidden>
     <div>
-      <h1>On t'a écrit un petit mot. Devine qui.</h1>
-      <p class="lead">Partage ton lien, tes amis t'écrivent sans signer. Tout le monde a la même écriture.</p>
+      <h1 id="hero">On t'a écrit un petit mot. Devine qui.</h1>
+      <p class="lead" id="lead">Tes amis t'écrivent sous un pseudo, et tout le monde a la même écriture. À toi de deviner qui se cache derrière.</p>
       <div class="demo">
         <button id="demo" class="note" style="--r:-5deg" aria-label="Déplier le mot d'exemple"><svg><use href="#pli"/></svg></button>
         <p>Déplie celui-là pour voir.</p>
@@ -110,10 +110,11 @@ dialog :focus-visible{outline-color:var(--fluo)}
   </section>
 
   <form id="v-pseudo" class="narrow" hidden>
-    <div class="sheet"><label class="hand" for="pseudo" style="margin:0;font-weight:400">Les petits mots seront pour…</label>
+    <div class="sheet"><label class="hand" for="pseudo" style="margin:0;font-weight:400">Mon pseudo pour jouer…</label>
       <textarea id="pseudo" class="hand big" rows="1" required maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ton pseudo"></textarea></div>
-    <p class="under">3 à 20 caractères : lettres sans accent, chiffres, point ou tiret bas.</p>
-    <div class="row" style="margin-top:14px"><button>Créer mon lien</button></div>
+    <p class="under">Tes mots seront signés avec. Prends-en un qui ne te trahit pas : à tes amis de deviner qui c'est !</p>
+    <p style="margin-top:10px">3 à 20 caractères : lettres sans accent, chiffres, point ou tiret bas.</p>
+    <div class="row" style="margin-top:14px"><button>Prendre ce pseudo</button></div>
   </form>
 
   <section id="v-inbox" class="desk" hidden>
@@ -137,16 +138,17 @@ dialog :focus-visible{outline-color:var(--fluo)}
     <div class="sheet" id="page">
       <p class="hand" id="ask-who"></p>
       <h1 class="hand big" style="font-weight:400"><span class="mark" id="ask-q"></span></h1>
-      <textarea id="body" class="hand" rows="6" maxlength="10000" required aria-label="Ton message" placeholder="Écris ici, ne signe pas." style="margin-top:32px"></textarea>
+      <textarea id="body" class="hand" rows="6" maxlength="10000" required aria-label="Ton message" placeholder="Écris ici, sans dire qui tu es." style="margin-top:32px"></textarea>
     </div>
     <div class="row under"><button>Plier et envoyer</button><span class="count" id="count"></span></div>
-    <p style="margin-top:14px">Ton nom n'est pas demandé. Reste sympa quand même.</p>
+    <p style="margin-top:14px" id="ask-note"></p>
   </form>
 
   <section id="v-sent" class="narrow" hidden>
     <div class="note" style="width:210px;margin:10px auto 40px;--r:4deg"><svg aria-hidden="true"><use href="#pli"/></svg></div>
     <h1 class="hand big" style="font-weight:400">Ton mot est passé.</h1>
-    <div class="row" style="margin-top:14px"><a class="btn" href="./">Recevoir des mots aussi</a><button id="again" class="link">En écrire un autre</button></div>
+    <p id="sent-note" style="margin-top:8px"></p>
+    <div class="row" style="margin-top:20px"><a class="btn" href="./">Voir mes mots</a><button id="again" class="link">En écrire un autre</button></div>
   </section>
 
   <section id="v-404" class="narrow" hidden>
@@ -157,8 +159,8 @@ dialog :focus-visible{outline-color:var(--fluo)}
 </main>
 
 <dialog id="open" aria-label="Petit mot">
-  <div class="sheet" id="open-sheet"><p class="hand"><span class="mark" id="open-q"></span></p><p class="hand" id="open-body" style="margin-top:32px"></p></div>
-  <div class="row"><button id="story" class="alt">Mettre en statut WhatsApp</button><button id="bin" class="link">Jeter</button><button id="close" class="link" style="margin-left:auto">Replier</button></div>
+  <div class="sheet" id="open-sheet"><p class="hand"><span class="mark" id="open-q"></span></p><p class="hand" id="open-body" style="margin-top:32px"></p><p class="hand" id="open-from" style="margin-top:32px;text-align:right"></p></div>
+  <div class="row"><button id="story" class="alt">Mettre en statut WhatsApp</button><button id="reply" class="link">Lui répondre</button><button id="bin" class="link">Jeter</button><button id="close" class="link" style="margin-left:auto">Replier</button></div>
   <p id="tip" role="status"></p>
 </dialog>
 
@@ -172,7 +174,7 @@ const $ = id => document.getElementById(id);
 const views = ['load', 'setup', 'login', 'pseudo', 'inbox', 'ask', 'sent', '404'];
 const show = v => {
   views.forEach(n => $('v-' + n).hidden = n !== v);
-  $('logout').hidden = v !== 'inbox' && v !== 'pseudo';
+  $('logout').hidden = v !== 'inbox' && v !== 'pseudo' && v !== 'ask';
   document.querySelectorAll('textarea').forEach(grow);
 };
 const grow = t => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; };
@@ -212,12 +214,24 @@ async function start() {
   if (target) {
     const q = ok(await sb.rpc('get_question', { p_pseudo: target }));
     if (!q) return show('404');
-    $('ask-who').textContent = 'Pour ' + target.toLowerCase() + ',';
     $('ask-q').textContent = q;
-    return show('ask');
+    $('hero').textContent = target.toLowerCase() + ' attend ton mot.';
+    $('lead').textContent = 'Crée ton compte, choisis un pseudo mystère et signe ton mot avec. À ' + target.toLowerCase() + ' de deviner qui c\'est !';
   }
   const { session } = ok(await sb.auth.getSession());
-  session ? await openInbox() : show('login');
+  session ? await enter() : show('login');
+}
+
+// Après la connexion : choisir son pseudo, puis écrire à quelqu'un ou lire ses mots
+async function enter() {
+  if (!target) return openInbox();
+  me = ok(await sb.from('profiles').select('pseudo,question').maybeSingle());
+  if (!me) return show('pseudo');
+  const who = target.toLowerCase();
+  $('ask-who').textContent = 'Pour ' + who + ',';
+  $('ask-note').textContent = 'Ton mot sera signé « ' + me.pseudo + ' ». À ' + who + ' de deviner qui c\'est !';
+  $('sent-note').textContent = 'Signé « ' + me.pseudo + ' ». Si on te répond, ça arrivera dans tes mots.';
+  show('ask');
 }
 
 async function openInbox() {
@@ -241,7 +255,7 @@ const remember = () => { try { localStorage.setItem(KEY, JSON.stringify([...seen
 let rows = [], current, image, pending;
 
 async function loadMessages() {
-  rows = ok(await sb.from('messages').select('id,body,created_at').order('id', { ascending: false }));
+  rows = ok(await sb.from('messages').select('id,body,sender,created_at').order('id', { ascending: false }));
   draw();
 }
 function draw() {
@@ -257,14 +271,14 @@ function ago(d) {
 function card(m) {
   const b = document.createElement('button'), t = document.createElement('small');
   b.className = 'note'; b.style.setProperty('--r', (m.id * 37 % 9 - 4) + 'deg');
-  t.textContent = ago(m.created_at);
+  t.textContent = (m.sender ? 'De ' + m.sender + ', ' : '') + ago(m.created_at);
   if (seen.has(m.id)) {
     const s = document.createElement('div'), p = document.createElement('span');
     s.className = 'sheet read'; p.className = 'hand';
     p.textContent = m.body; // textContent : aucun code injecté ne peut s'exécuter
     s.append(p); b.append(s);
   } else {
-    b.classList.add('new'); b.setAttribute('aria-label', 'Déplier le mot reçu ' + t.textContent);
+    b.classList.add('new'); b.setAttribute('aria-label', 'Déplier le mot. ' + t.textContent);
     b.innerHTML = '<svg aria-hidden="true"><use href="#pli"/></svg>';
   }
   b.append(t);
@@ -280,6 +294,7 @@ const fold = (el, direction) => calm() ? Promise.resolve() : el.animate(folds, {
 function unfold(m, q) {
   current = m;
   $('open-q').textContent = q; $('open-body').textContent = m.body;
+  $('open-from').textContent = m.sender || ''; $('reply').hidden = !m.id || !m.sender;
   $('bin').textContent = 'Jeter'; $('bin').hidden = !m.id;
   $('tip').textContent = TIP;
   // L'image est préparée dès l'ouverture : le téléphone n'autorise le partage que juste après le toucher
@@ -293,6 +308,7 @@ $('open').onclick = e => { if (e.target === $('open')) $('open').close(); };
 $('close').onclick = () => $('open').close();
 const TIP = 'Choisis WhatsApp, puis « Mon statut ». Ça marche aussi avec Instagram.';
 $('story').onclick = () => run($('story'), shareStory);
+$('reply').onclick = () => { location.href = './?u=' + encodeURIComponent(current.sender); };
 $('bin').onclick = () => {
   if ($('bin').textContent === 'Jeter') return $('bin').textContent = 'Jeter pour de bon ?';
   run($('bin'), async () => {
@@ -301,7 +317,7 @@ $('bin').onclick = () => {
     flash('Mot jeté.'); setTimeout(() => flash(''), 3000);
   });
 };
-$('demo').onclick = () => unfold({ body: 'Tu dis toujours « j\'arrive » alors que tu es encore sous la douche. On le sait tous.' }, 'Dis-moi un truc que tu n\'oses pas me dire');
+$('demo').onclick = () => unfold({ sender: 'mystere_221', body: 'Tu dis toujours « j\'arrive » alors que tu es encore sous la douche. On le sait tous.' }, 'Dis-moi un truc que tu n\'oses pas me dire');
 
 let signup = true;
 $('mode').onclick = () => {
@@ -316,14 +332,14 @@ $('login').onsubmit = e => {
     const creds = { email: $('email').value.trim(), password: $('password').value };
     const data = ok(await (signup ? sb.auth.signUp(creds) : sb.auth.signInWithPassword(creds)));
     if (!data.session) return flash('Regarde tes e-mails pour confirmer ton compte, puis connecte-toi.');
-    await openInbox();
+    await enter();
   });
 };
 $('v-pseudo').onsubmit = e => {
   e.preventDefault();
   const pseudo = $('pseudo').value.trim().toLowerCase();
   if (!/^[a-z0-9_.]{3,20}$/.test(pseudo)) return flash('Ce pseudo n\'est pas valide.');
-  run(e.target, async () => { ok(await sb.from('profiles').insert({ pseudo })); await openInbox(); });
+  run(e.target, async () => { ok(await sb.from('profiles').insert({ pseudo })); await enter(); });
 };
 $('pseudo').onkeydown = $('question').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.form.requestSubmit(); } };
 $('question').oninput = () => $('qsave').hidden = $('question').value.trim() === me.question;
