@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4a9b9">
+<title>Chuchote, des petits mots anonymes</title>
+<meta name="description" content="Partage ton lien et reçois des petits mots sans signature.">
+<style>
+@font-face{font-family:Ecole;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/@fontsource/playwrite-fr-moderne@6.0.1/files/playwrite-fr-moderne-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Familjen;font-display:swap;font-weight:400 700;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/familjen-grotesk@6.0.2/files/familjen-grotesk-latin-wght-normal.woff2) format("woff2")}
+/* Papier buvard, encre violette, réglure Seyès et marge rouge : le mot plié qu'on fait passer en classe. */
+:root{--buvard:#f4a9b9;--ombre:#d67f95;--encre:#2a1a5e;--papier:#fff;--trait:#b9aee6;--fin:#e6e1f7;--marge:#e5374f;--fluo:#fbea4e;--l:32px;--main:Ecole,cursive;--ui:Familjen,system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--buvard);color:var(--encre);font:17px/1.45 var(--ui)}
+main{max-width:1040px;margin:auto;padding:20px 18px 110px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+.logo{font:26px/1.8 var(--main);color:inherit;text-decoration:none}
+h1,h2,p{margin:0}
+.narrow{max-width:480px;margin-inline:auto}
+/* Feuille : tout le texte manuscrit tombe sur les lignes */
+.sheet{position:relative;background-color:var(--papier);padding:var(--l) 20px var(--l) 60px;box-shadow:7px 8px 0 var(--ombre);
+background-image:linear-gradient(90deg,transparent 43px,var(--marge) 43px 45px,transparent 45px),linear-gradient(transparent 31px,var(--trait) 31px),linear-gradient(transparent 7px,var(--fin) 7px),linear-gradient(90deg,transparent 31px,var(--fin) 31px);
+background-size:100% 100%,100% var(--l),100% 8px,var(--l) 100%;background-position:0 0,0 0,0 0,13px 0}
+.hand{font:18px/var(--l) var(--main);white-space:pre-wrap;overflow-wrap:anywhere}
+.big{font-size:22px;line-height:calc(var(--l)*2)}
+.sheet .big{font-size:21px;line-height:var(--l)}
+.mark{background:linear-gradient(transparent 27%,var(--fluo) 27% 76%,transparent 76%);-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 5px;margin-left:-5px}
+textarea.hand{display:block;width:100%;padding:0;border:0;background:none;color:inherit;resize:none;overflow:hidden;caret-color:var(--marge)}
+textarea.hand:focus-visible{outline:2px dashed #8d7fc9;outline-offset:5px}
+textarea::placeholder{color:#75699f;opacity:1}
+/* Commandes */
+label{display:block;font-weight:600;margin-bottom:14px}
+input{display:block;width:100%;font:inherit;font-weight:400;color:inherit;margin-top:4px;padding:12px;background:#fff;border:2px solid var(--encre);border-radius:4px}
+button,.btn{font:600 17px/1.2 var(--ui);min-height:48px;padding:13px 20px;border:2px solid var(--encre);border-radius:4px;background:var(--encre);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.alt{background:transparent;color:var(--encre)}
+.link{background:none;border:0;color:inherit;padding:13px 0;text-decoration:underline;text-underline-offset:4px}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--encre);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.under{margin-top:26px}
+.count{margin-left:auto;font-variant-numeric:tabular-nums}
+#flash{position:fixed;z-index:9;left:50%;bottom:22px;translate:-50%;width:max-content;max-width:calc(100vw - 36px);background:var(--fluo);padding:13px 18px;font-weight:600;border:2px solid var(--encre);border-radius:4px}
+/* Accueil */
+.home{display:grid;gap:44px}
+.home h1{font:clamp(29px,7.5vw,46px)/1.75 var(--main);margin-bottom:14px}
+.home .lead{max-width:34ch;font-size:19px}
+.demo{display:flex;align-items:center;gap:18px;margin-top:26px}
+.demo .note{width:132px;flex:none}
+/* Mots pliés */
+.desk{display:grid;gap:48px}
+.desk h2{font-size:23px;font-weight:700}
+.pile{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:28px 22px;margin-top:20px}
+.note{display:block;width:100%;min-height:0;padding:0;border:0;background:none;color:inherit;text-align:left;font-weight:400}
+.note svg,.note .read{display:block;width:100%;aspect-ratio:1;rotate:var(--r,0deg);transition:rotate .18s}
+.note svg{overflow:visible;filter:drop-shadow(5px 6px 0 var(--ombre))}
+.note:hover svg,.note:hover .read{rotate:0deg}
+.note .read{padding:32px 10px 0 34px;background-position:-20px 0,0 0,0 0,13px 0;overflow:hidden;box-shadow:5px 6px 0 var(--ombre)}
+.note .read span{font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.note small{display:block;font-size:15px;margin-top:14px}
+.note.new small{font-weight:700}
+.empty{max-width:36ch;margin-top:12px}
+dialog{width:min(520px,calc(100vw - 32px));max-width:none;max-height:92vh;padding:0 8px 10px 0;border:0;background:none;color:inherit;overflow:auto}
+dialog::backdrop{background:rgb(42 26 94/.82)}
+dialog .sheet{min-height:calc(var(--l)*9);box-shadow:none}
+dialog .row{margin-top:18px}
+dialog .alt,dialog .link{color:#fff;border-color:#fff}
+dialog :focus-visible{outline-color:var(--fluo)}
+@media(min-width:820px){main{padding-inline:36px}.home{grid-template-columns:1.15fr 1fr;align-items:center;min-height:70vh}.desk{grid-template-columns:400px 1fr;gap:64px;align-items:start}.mine{position:sticky;top:24px}.pile{grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<pattern id="sy" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 6H24M0 12H24M0 18H24M.5 0V24" stroke="#e6e1f7"/><path d="M0 23.5H24" stroke="#b9aee6"/></pattern>
+<symbol id="pli" viewBox="0 0 200 200">
+<path d="M0 0H200L100 100Z" fill="#fff"/><path d="M0 0H200L100 100Z" fill="url(#sy)"/>
+<path d="M200 0V200L100 100Z" fill="#e3ddf6"/>
+<path d="M0 0V200L100 100Z" fill="#f3f0fc"/><path d="M22 22V178" stroke="#e5374f" stroke-width="2"/>
+<path d="M0 200H200L112 86Q100 74 88 86Z" fill="#d5cdf0"/><path d="M0 200H200L111 92Q100 80 89 92Z" fill="#fff"/><path d="M0 200H200L111 92Q100 80 89 92Z" fill="url(#sy)"/>
+</symbol></defs></svg>
+<main>
+  <header><a class="logo" href="./">chuchote</a><button id="logout" class="link" hidden>Me déconnecter</button></header>
+  <div id="flash" role="status" hidden></div>
+
+  <p id="v-load">Chargement…</p>
+
+  <section id="v-setup" class="sheet narrow" hidden>
+    <h2 class="hand big">Encore une étape</h2>
+    <p>Ouvre index.html et colle l'adresse et la clé publique de ton projet Supabase, en haut du script.</p>
+  </section>
+
+  <section id="v-login" class="home" hidden>
+    <div>
+      <h1>On t'a écrit un petit mot. Devine qui.</h1>
+      <p class="lead">Partage ton lien, tes amis t'écrivent sans signer. Tout le monde a la même écriture.</p>
+      <div class="demo">
+        <button id="demo" class="note" style="--r:-5deg" aria-label="Déplier le mot d'exemple"><svg><use href="#pli"/></svg></button>
+        <p>Déplie celui-là pour voir.</p>
+      </div>
+    </div>
+    <form id="login">
+      <label>E-mail<input id="email" type="email" required autocomplete="email"></label>
+      <label>Mot de passe<input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+      <div class="row"><button id="go">Créer mon compte</button><button id="mode" type="button" class="link">J'ai déjà un compte</button></div>
+    </form>
+  </section>
+
+  <form id="v-pseudo" class="narrow" hidden>
+    <div class="sheet"><label class="hand" for="pseudo" style="margin:0;font-weight:400">Les petits mots seront pour…</label>
+      <textarea id="pseudo" class="hand big" rows="1" required maxlength="20" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ton pseudo"></textarea></div>
+    <p class="under">3 à 20 caractères : lettres sans accent, chiffres, point ou tiret bas.</p>
+    <div class="row" style="margin-top:14px"><button>Créer mon lien</button></div>
+  </form>
+
+  <section id="v-inbox" class="desk" hidden>
+    <div class="mine">
+      <form id="qform">
+        <div class="sheet"><textarea id="question" class="hand big" rows="1" maxlength="100" required aria-label="Ta question, modifiable"></textarea></div>
+        <div class="row under" id="qsave" hidden><button>Enregistrer la question</button><button type="button" id="qcancel" class="link">Annuler</button></div>
+      </form>
+      <p style="margin-top:20px">Touche ta question pour la changer.</p>
+      <label class="under">Ton lien<input id="link" readonly></label>
+      <div class="row"><button id="copy">Copier le lien</button><a id="wa" class="btn alt" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div>
+    </div>
+    <div>
+      <div class="row" style="justify-content:space-between"><h2 id="status"></h2><button id="refresh" class="link">Actualiser</button></div>
+      <div id="list" class="pile"></div>
+      <p id="empty" class="empty" hidden>Copie ton lien et mets-le dans ta story ou ton statut. Les mots arriveront ici, pliés.</p>
+    </div>
+  </section>
+
+  <form id="v-ask" class="narrow" hidden>
+    <div class="sheet" id="page">
+      <p class="hand" id="ask-who"></p>
+      <h1 class="hand big" style="font-weight:400"><span class="mark" id="ask-q"></span></h1>
+      <textarea id="body" class="hand" rows="6" maxlength="300" required aria-label="Ton message" placeholder="Écris ici, ne signe pas." style="margin-top:32px"></textarea>
+    </div>
+    <div class="row under"><button>Plier et envoyer</button><span class="count" id="count">300</span></div>
+    <p style="margin-top:14px">Ton nom n'est pas demandé. Reste sympa quand même.</p>
+  </form>
+
+  <section id="v-sent" class="narrow" hidden>
+    <div class="note" style="width:210px;margin:10px auto 40px;--r:4deg"><svg aria-hidden="true"><use href="#pli"/></svg></div>
+    <h1 class="hand big" style="font-weight:400">Ton mot est passé.</h1>
+    <div class="row" style="margin-top:14px"><a class="btn" href="./">Recevoir des mots aussi</a><button id="again" class="link">En écrire un autre</button></div>
+  </section>
+
+  <section id="v-404" class="narrow" hidden>
+    <h1 class="hand big" style="font-weight:400">Personne à ce nom.</h1>
+    <p style="margin-bottom:20px">Vérifie le lien avec la personne qui te l'a envoyé.</p>
+    <a class="btn" href="./">Aller à l'accueil</a>
+  </section>
+</main>
+
+<dialog id="open" aria-label="Petit mot">
+  <div class="sheet" id="open-sheet"><p class="hand"><span class="mark" id="open-q"></span></p><p class="hand" id="open-body" style="margin-top:32px"></p></div>
+  <div class="row"><button id="story" class="alt">Mettre en story</button><button id="bin" class="link">Jeter</button><button id="close" class="link" style="margin-left:auto">Replier</button></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Projet Supabase « chuchote ». Cette clé est publique, c'est normal qu'elle soit visible.
+const SUPABASE_URL = 'https://qjqmosoetiwximfypgay.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_NUdiUJHOLO01X6szUjVtvw_lgX8bmh_';
+
+const $ = id => document.getElementById(id);
+const views = ['load', 'setup', 'login', 'pseudo', 'inbox', 'ask', 'sent', '404'];
+const show = v => {
+  views.forEach(n => $('v-' + n).hidden = n !== v);
+  $('logout').hidden = v !== 'inbox' && v !== 'pseudo';
+  document.querySelectorAll('textarea').forEach(grow);
+};
+const grow = t => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 'px'; };
+document.querySelectorAll('textarea').forEach(t => t.addEventListener('input', () => grow(t)));
+document.fonts.ready.then(() => document.querySelectorAll('textarea').forEach(grow));
+addEventListener('resize', () => document.querySelectorAll('textarea').forEach(grow));
+
+const flash = t => { $('flash').textContent = t || ''; $('flash').hidden = !t; };
+const target = new URLSearchParams(location.search).get('u');
+let sb, me;
+
+// Désactive les boutons pendant l'action et affiche une erreur claire si elle échoue.
+async function run(el, fn) {
+  const buttons = [...el.querySelectorAll('button')];
+  if (el.tagName === 'BUTTON') buttons.push(el);
+  buttons.forEach(b => b.disabled = true);
+  flash('');
+  try { await fn(); } catch (e) { console.error(e); flash(explain(e)); }
+  buttons.forEach(b => b.disabled = false);
+}
+function explain(e) {
+  const m = (e.code || '') + ' ' + (e.message || '');
+  if (/invalid.*credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+  if (/already/i.test(m)) return 'Cet e-mail a déjà un compte. Connecte-toi.';
+  if (/not.confirmed/i.test(m)) return 'Confirme ton e-mail avant de te connecter.';
+  if (/weak.password/i.test(m)) return 'Mot de passe trop faible.';
+  if (/23505/.test(m)) return 'Ce pseudo est déjà pris.';
+  if (/trop_de_messages|rate.limit/i.test(m)) return 'Trop de demandes. Réessaie dans une minute.';
+  if (/longueur/.test(m)) return 'Écris entre 1 et 300 caractères.';
+  return 'Ça n\'a pas marché. Vérifie ta connexion et réessaie.';
+}
+const ok = ({ data, error }) => { if (error) throw error; return data; };
+
+async function start() {
+  if (!SUPABASE_URL.startsWith('http')) return show('setup');
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  if (target) {
+    const q = ok(await sb.rpc('get_question', { p_pseudo: target }));
+    if (!q) return show('404');
+    $('ask-who').textContent = 'Pour ' + target.toLowerCase() + ',';
+    $('ask-q').textContent = q;
+    return show('ask');
+  }
+  const { session } = ok(await sb.auth.getSession());
+  session ? await openInbox() : show('login');
+}
+
+async function openInbox() {
+  me = ok(await sb.from('profiles').select('pseudo,question').maybeSingle());
+  if (!me) return show('pseudo');
+  const url = new URL('./', location.href);
+  url.searchParams.set('u', me.pseudo);
+  $('link').value = url.href;
+  $('question').value = me.question;
+  $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(me.question + ' ' + url.href);
+  $('qsave').hidden = true;
+  await loadMessages();
+  show('inbox');
+}
+
+// Mots déjà dépliés, retenus sur cet appareil seulement
+const KEY = 'chuchote-lus';
+let seen = new Set();
+try { seen = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
+const remember = () => { try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch {} };
+let rows = [], current;
+
+async function loadMessages() {
+  rows = ok(await sb.from('messages').select('id,body,created_at').order('id', { ascending: false }));
+  draw();
+}
+function draw() {
+  const n = rows.filter(m => !seen.has(m.id)).length;
+  $('status').textContent = !rows.length ? 'Aucun mot pour l\'instant' : n ? n + (n > 1 ? ' mots à déplier' : ' mot à déplier') : 'Tu as tout déplié';
+  $('empty').hidden = rows.length > 0;
+  $('list').replaceChildren(...rows.map(card));
+}
+function ago(d) {
+  const s = (Date.now() - new Date(d)) / 1000, f = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+  return s < 60 ? 'à l\'instant' : s < 3600 ? f.format(-Math.floor(s / 60), 'minute') : s < 86400 ? f.format(-Math.floor(s / 3600), 'hour') : f.format(-Math.floor(s / 86400), 'day');
+}
+function card(m) {
+  const b = document.createElement('button'), t = document.createElement('small');
+  b.className = 'note'; b.style.setProperty('--r', (m.id * 37 % 9 - 4) + 'deg');
+  t.textContent = ago(m.created_at);
+  if (seen.has(m.id)) {
+    const s = document.createElement('div'), p = document.createElement('span');
+    s.className = 'sheet read'; p.className = 'hand';
+    p.textContent = m.body; // textContent : aucun code injecté ne peut s'exécuter
+    s.append(p); b.append(s);
+  } else {
+    b.classList.add('new'); b.setAttribute('aria-label', 'Déplier le mot reçu ' + t.textContent);
+    b.innerHTML = '<svg aria-hidden="true"><use href="#pli"/></svg>';
+  }
+  b.append(t);
+  b.onclick = () => unfold(m, me.question);
+  return b;
+}
+
+// Le papier s'ouvre en largeur, puis en hauteur. Envoyer fait l'inverse.
+const folds = [{ clipPath: 'inset(25% 25%)', rotate: '-5deg' }, { clipPath: 'inset(25% 0)', rotate: '-1deg', offset: .5 }, { clipPath: 'inset(0)', rotate: '0deg' }];
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fold = (el, direction) => calm() ? Promise.resolve() : el.animate(folds, { duration: 480, easing: 'ease-in-out', direction }).finished;
+
+function unfold(m, q) {
+  current = m;
+  $('open-q').textContent = q; $('open-body').textContent = m.body;
+  $('bin').textContent = 'Jeter'; $('bin').hidden = !m.id;
+  $('open').showModal(); $('open').scrollTop = 0;
+  fold($('open-sheet'), 'normal');
+  if (m.id && !seen.has(m.id)) { seen.add(m.id); remember(); }
+}
+$('open').onclose = () => { if (me) draw(); };
+$('open').onclick = e => { if (e.target === $('open')) $('open').close(); };
+$('close').onclick = () => $('open').close();
+$('story').onclick = () => run($('story'), () => story($('open-q').textContent, current.body));
+$('bin').onclick = () => {
+  if ($('bin').textContent === 'Jeter') return $('bin').textContent = 'Jeter pour de bon ?';
+  run($('bin'), async () => {
+    try { ok(await sb.from('messages').delete().eq('id', current.id)); await loadMessages(); }
+    finally { $('open').close(); }
+    flash('Mot jeté.'); setTimeout(() => flash(''), 3000);
+  });
+};
+$('demo').onclick = () => unfold({ body: 'Tu dis toujours « j\'arrive » alors que tu es encore sous la douche. On le sait tous.' }, 'Dis-moi un truc que tu n\'oses pas me dire');
+
+let signup = true;
+$('mode').onclick = () => {
+  signup = !signup; flash('');
+  $('go').textContent = signup ? 'Créer mon compte' : 'Me connecter';
+  $('mode').textContent = signup ? 'J\'ai déjà un compte' : 'Je n\'ai pas de compte';
+  $('password').autocomplete = signup ? 'new-password' : 'current-password';
+};
+$('login').onsubmit = e => {
+  e.preventDefault();
+  run(e.target, async () => {
+    const creds = { email: $('email').value.trim(), password: $('password').value };
+    const data = ok(await (signup ? sb.auth.signUp(creds) : sb.auth.signInWithPassword(creds)));
+    if (!data.session) return flash('Regarde tes e-mails pour confirmer ton compte, puis connecte-toi.');
+    await openInbox();
+  });
+};
+$('v-pseudo').onsubmit = e => {
+  e.preventDefault();
+  const pseudo = $('pseudo').value.trim().toLowerCase();
+  if (!/^[a-z0-9_.]{3,20}$/.test(pseudo)) return flash('Ce pseudo n\'est pas valide.');
+  run(e.target, async () => { ok(await sb.from('profiles').insert({ pseudo })); await openInbox(); });
+};
+$('pseudo').onkeydown = $('question').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.target.form.requestSubmit(); } };
+$('question').oninput = () => $('qsave').hidden = $('question').value.trim() === me.question;
+$('qcancel').onclick = () => { $('question').value = me.question; $('qsave').hidden = true; grow($('question')); };
+$('body').oninput = () => $('count').textContent = 300 - $('body').value.length;
+$('qform').onsubmit = e => {
+  e.preventDefault();
+  const question = $('question').value.trim();
+  if (!question) return;
+  run(e.target, async () => {
+    const { session } = ok(await sb.auth.getSession());
+    if (!session) return show('login');
+    ok(await sb.from('profiles').update({ question }).eq('id', session.user.id));
+    await openInbox();
+    flash('Question enregistrée.'); setTimeout(() => flash(''), 3000);
+  });
+};
+$('v-ask').onsubmit = e => {
+  e.preventDefault();
+  run(e.target, async () => {
+    ok(await sb.rpc('send_message', { p_pseudo: target, p_body: $('body').value }));
+    await fold($('page'), 'reverse');
+    $('body').value = ''; $('count').textContent = 300;
+    show('sent');
+  });
+};
+$('again').onclick = () => show('ask');
+$('refresh').onclick = e => run(e.target, loadMessages);
+$('logout').onclick = e => run(e.target, async () => { ok(await sb.auth.signOut()); $('password').value = ''; me = null; show('login'); });
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('link').value); }
+  catch { $('link').select(); document.execCommand('copy'); }
+  $('copy').textContent = 'Lien copié'; setTimeout(() => $('copy').textContent = 'Copier le lien', 2500);
+};
+
+// ---------- Image pour story (1080 x 1920) ----------
+function wrap(x, text, w) {
+  const out = [];
+  for (const p of text.split('\n')) {
+    let l = '';
+    for (let word of p.split(' ')) {
+      while (x.measureText(word).width > w) {
+        let n = word.length;
+        while (x.measureText(word.slice(0, n)).width > w) n--;
+        if (l) { out.push(l); l = ''; }
+        out.push(word.slice(0, n)); word = word.slice(n);
+      }
+      const next = l ? l + ' ' + word : word;
+      if (x.measureText(next).width > w) { out.push(l); l = word; } else l = next;
+    }
+    out.push(l);
+  }
+  return out;
+}
+async function story(question, body) {
+  await Promise.all([document.fonts.load('40px Ecole'), document.fonts.load('40px Familjen')]).catch(() => {});
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const x = c.getContext('2d'), W = 880, tw = W - 220;
+  x.fillStyle = '#f4a9b9'; x.fillRect(0, 0, 1080, 1920);
+  // Tout est calé sur la réglure ; elle rétrécit si le mot est long
+  let lh = 100, Q, L, n;
+  do { lh -= 4; x.font = `${lh * .54}px Ecole, cursive`; Q = wrap(x, question, tw); L = wrap(x, body, tw); n = Q.length + L.length + 3; } while (n * lh > 1300 && lh > 40);
+  n = Math.max(n, 9);
+  const H = n * lh;
+  x.translate(540, 930); x.rotate(-.035); x.translate(-W / 2, -H / 2);
+  x.fillStyle = '#d67f95'; x.fillRect(20, 24, W, H);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  for (let y = lh / 4, i = 1; y < H - 1; y += lh / 4, i++) { x.fillStyle = i % 4 ? '#e6e1f7' : '#b9aee6'; x.fillRect(0, y - 1, W, 2.5); }
+  x.fillStyle = '#e6e1f7'; for (let v = 130 % lh; v < W; v += lh) x.fillRect(v, 0, 2, H);
+  x.fillStyle = 'rgb(42 26 94 / .09)'; x.fillRect(W / 2, 0, 5, H); x.fillRect(0, H / 2, W, 5); // plis
+  x.fillStyle = '#e5374f'; x.fillRect(118, 0, 5, H);
+  Q.forEach((l, i) => { const b = (i + 2) * lh; x.fillStyle = '#fbea4e'; x.fillRect(146, b - lh * .62, x.measureText(l).width + 28, lh * .78); x.fillStyle = '#2a1a5e'; x.fillText(l, 160, b - 3); });
+  L.forEach((l, i) => x.fillText(l, 160, (i + Q.length + 3) * lh - 3));
+  x.setTransform(1, 0, 0, 1, 0, 0); x.textAlign = 'center'; x.fillStyle = '#2a1a5e';
+  x.font = '54px Ecole, cursive'; x.fillText('chuchote', 540, 1770);
+  const blob = await new Promise(r => c.toBlob(r)), f = new File([blob], 'story.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'story.png'; a.click();
+}
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && !$('v-inbox').hidden && !$('open').open) loadMessages().catch(() => {}); });
+
+start().catch(e => { console.error(e); flash(explain(e)); if (!target) show('login'); else $('v-load').hidden = true; });
+</script>
+</body>
+</html>
